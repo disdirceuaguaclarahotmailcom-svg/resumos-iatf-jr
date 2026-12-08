@@ -70,14 +70,16 @@ nav button.on{background:#e0a90f;color:#1c2a20}
 <button onclick="tela('exp',this)">Exportar</button>
 </nav>
 
-<section class="tela" id="t-lancar">
-<div class="card" id="loginBox" style="display:none">
-<h2>Entrar para lançar</h2>
-<p style="font-size:14px;color:#5d6c61;margin-bottom:10px">Só quem tem acesso lança. Para ver o resumo não precisa entrar.</p>
+<section class="tela" id="t-login">
+<div class="card" id="loginBox">
+<h2>Entrar</h2>
+<p style="font-size:14px;color:#5d6c61;margin-bottom:10px">Use o e-mail e a senha que você recebeu.</p>
 <form id="loginForm"><label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username" style="margin-bottom:8px">
 <label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password">
 <button class="btn p" type="submit">Entrar</button></form><div id="loginMsg"></div>
 </div>
+</section>
+<section class="tela" id="t-lancar">
 <div id="formBox">
 <div class="card">
 <h2 id="tituloForm">Novo DG</h2>
@@ -125,7 +127,6 @@ nav button.on{background:#e0a90f;color:#1c2a20}
 <button class="btn" onclick="limpar();tela('resumo',document.getElementById('navResumo'))">Cancelar</button>
 <datalist id="dlTour"></datalist><datalist id="dlIns"></datalist>
 <button class="btn" id="btnSeed" style="display:none" onclick="carregarIniciais()">Carregar DGs que faltam</button>
-<button class="btn" id="btnSair" onclick="sair()" style="margin-top:16px">Sair</button>
 </div>
 </section>
 
@@ -146,6 +147,8 @@ nav button.on{background:#e0a90f;color:#1c2a20}
 <button class="btn p" id="btnBaixar" onclick="exportCSV()">Baixar planilha (CSV para Excel)</button>
 <button class="btn" onclick="copiarCSV()">Copiar planilha</button>
 <div id="expMsg"></div>
+<p id="quem" style="font-size:13px;color:#5d6c61;margin-top:14px"></p>
+<button class="btn" id="btnSair" onclick="sair()" style="display:none">Sair</button>
 </div>
 </section>
 </main>
@@ -234,7 +237,7 @@ function ranking(L){const fzs=[...new Set(L.map(r=>r.fazenda))];const it=[];
 fzs.forEach(fz=>{const Lf=L.filter(r=>r.fazenda===fz);agrupa(Lf,'ins').forEach(([k,v])=>{if(v.q>=30)it.push({k,fz,v,d:v.p/v.q*100-META})})});
 if(it.length<2)return'';it.sort((a,b)=>b.d-a.d);
 const f1=x=>(x>=0?'+':'−')+Math.abs(x).toFixed(1).replace('.',',');
-return`<div class="card"><h2 style="margin-bottom:2px">Ranking inseminadores</h2><p style="font-size:12px;color:#5d6c61;margin-bottom:8px">Pontos acima ou abaixo da meta de ${META}% · mínimo 30 vacas</p>`+
+return`<div class="card"><h2 style="margin-bottom:2px">Avaliação Inseminadores</h2><p style="font-size:12px;color:#5d6c61;margin-bottom:8px">Pontos acima ou abaixo da meta de ${META}% · mínimo 30 vacas</p>`+
 it.map((x,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:7px 0;${i?'border-top:1px solid #e4e8e0':''}"><span style="width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;${i===0?'background:#e0a90f;color:#1c2a20':'background:#e4e8e0;color:#5d6c61'}">${i+1}</span><span style="flex:1;min-width:0">${esc(x.k)} <small style="color:#5d6c61">${esc(x.fz)} · ${pct(x.v.p,x.v.q)}%</small></span><span style="font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;${x.d>=0?'color:#2e6b4c;font-weight:600':'color:#5d6c61'}">${x.d>=0?'+'+x.d.toFixed(1).replace('.',',')+' na meta':'faltam '+(-x.d).toFixed(1).replace('.',',')}</span></div>`).join('')+'</div>'}
 function touroFazenda(L,media){const faz=[...new Set(L.map(r=>r.fazenda))].sort();if(faz.length<2)return'';
 const m={};L.forEach(r=>(r.tour||[]).forEach(x=>{m[x.nome]=m[x.nome]||{};const o=m[x.nome][r.fazenda]=m[x.nome][r.fazenda]||{q:0,p:0};o.q+=x.q;o.p+=x.p}));
@@ -302,22 +305,30 @@ const FIREBASE_CONFIG = {
 };
 // ==========================================================================================
 const INICIAL=[{"id": 1, "tipo": "vaca", "fazenda": "Papaiz", "estacao": "2026/2027", "dataDG": "2026-11-16", "paricao": "Jul e Ago", "lote": "", "recinc": 112, "cat": [{"nome": "Primíparas", "q": 118, "p": 72}, {"nome": "Secundíparas", "q": 79, "p": 51}, {"nome": "Multíparas", "q": 116, "p": 78}], "tour": [{"nome": "DOM NAV", "q": 124, "p": 75}, {"nome": "DIESEL", "q": 94, "p": 63}, {"nome": "DELTA EAO", "q": 73, "p": 45}, {"nome": "TAURUS", "q": 22, "p": 18}], "ins": [{"nome": "CANHOTO", "q": 276, "p": 176}, {"nome": "BATATA", "q": 37, "p": 25}]}, {"id": 2, "tipo": "vaca", "fazenda": "Progresso", "estacao": "2026/2027", "dataDG": "2026-11-16", "paricao": "Jul e Ago", "lote": "", "recinc": 97, "cat": [{"nome": "Primíparas", "q": 70, "p": 35}, {"nome": "Secundíparas", "q": 49, "p": 28}, {"nome": "Multíparas", "q": 86, "p": 45}], "tour": [{"nome": "DIESEL", "q": 163, "p": 91}, {"nome": "DOM NAV", "q": 26, "p": 10}, {"nome": "TAURUS", "q": 13, "p": 6}, {"nome": "TSUNAMI", "q": 3, "p": 1}], "ins": [{"nome": "THIAGO", "q": 71, "p": 37}, {"nome": "ALCEMIR", "q": 70, "p": 36}, {"nome": "GILMAR", "q": 64, "p": 35}]}, {"id": 1796687429012, "tipo": "vaca", "fazenda": "Papaiz", "estacao": "2026/2027", "dataDG": "2026-12-07", "paricao": "Set", "lote": "", "recinc": 78, "cat": [{"nome": "Primíparas", "q": 23, "p": 12}, {"nome": "Secundíparas", "q": 47, "p": 27}, {"nome": "Multíparas", "q": 97, "p": 50}], "tour": [{"nome": "DIESEL", "q": 57, "p": 30}, {"nome": "DOM NAV", "q": 76, "p": 40}, {"nome": "MAESTRO", "q": 34, "p": 19}], "ins": [{"nome": "BATATA", "q": 36, "p": 18}, {"nome": "CANHOTO", "q": 131, "p": 71}]}, {"id": 1796688060983, "tipo": "vaca", "fazenda": "Progresso", "estacao": "2026/2027", "dataDG": "2026-12-07", "paricao": "Set", "lote": "", "recinc": 74, "cat": [{"nome": "Primíparas", "q": 28, "p": 13}, {"nome": "Secundíparas", "q": 70, "p": 37}, {"nome": "Multíparas", "q": 59, "p": 33}], "tour": [{"nome": "DIESEL", "q": 81, "p": 40}, {"nome": "DOM NAV", "q": 62, "p": 36}, {"nome": "TAURUS", "q": 14, "p": 7}], "ins": [{"nome": "ALCEMIR", "q": 53, "p": 26}, {"nome": "GILMAR", "q": 52, "p": 30}, {"nome": "THIAGO", "q": 52, "p": 27}]}];
-let logado=false;
-function telaLogin(){const on=!db||logado;document.getElementById('loginBox').style.display=on?'none':'';document.getElementById('formBox').style.display=on?'':'none';
-document.getElementById('btnSair').style.display=db&&logado?'':'none';
+const ADMIN='dirceu@agrodoce.com.br';
+let logado=false,usuario=null,unsub=[];
+function telaLogin(){const nav=document.querySelector('nav'),gate=!!db&&!usuario;
+nav.style.display=gate?'none':'';
+if(gate){document.querySelectorAll('.tela').forEach(e=>e.classList.remove('on'));document.getElementById('t-login').classList.add('on');telaAtual='login'}
+else if(telaAtual==='login'){tela('resumo',document.getElementById('navResumo'))}
+document.getElementById('navLancar').style.display=!db||logado?'':'none';
+if(db&&!logado&&telaAtual==='lancar')tela('resumo',document.getElementById('navResumo'));
+document.getElementById('btnSair').style.display=usuario?'':'none';
+document.getElementById('quem').textContent=usuario?('Conectado como '+usuario.email+(logado?' (lança e edita)':' (só visualização)')):'';
 document.getElementById('meta').disabled=!!db&&!logado;document.getElementById('btnSeed').style.display=db&&logado&&faltam().length?'':'none'}
 function faltam(){const ids=new Set(dados.map(r=>String(r.id)));return INICIAL.filter(r=>!ids.has(String(r.id)))}
 async function carregarIniciais(){if(!db||!logado)return;for(const r of faltam())await db.collection('dgs').doc(String(r.id)).set(r)}
 function sair(){if(window.firebase&&db)firebase.auth().signOut()}
 document.getElementById('loginForm').addEventListener('submit',e=>{e.preventDefault();const m=document.getElementById('loginMsg');m.innerHTML='';
 firebase.auth().signInWithEmailAndPassword(document.getElementById('lEmail').value.trim(),document.getElementById('lSenha').value).catch(()=>{m.innerHTML='<div class="err">E-mail ou senha incorretos.</div>'})});
+function ouvir(){unsub.forEach(f=>f());unsub=[];if(!usuario){dados=[];return}
+const t=setTimeout(()=>status('Sem conexão'),10000);
+unsub.push(db.doc('config/geral').onSnapshot(d=>{const v=d.exists&&d.data()&&+d.data().meta;if(v&&v!==META){META=v;redesenha()}},()=>{}));
+unsub.push(db.collection('dgs').onSnapshot(sn=>{clearTimeout(t);dados=sn.docs.map(d=>d.data()).filter(Boolean);ordenar();telaLogin();redesenha()},e=>{clearTimeout(t);status('Erro ao conectar')}))}
 if(!FIREBASE_CONFIG||!window.firebase){status('Salvo só neste aparelho');telaLogin()}else{
 firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();
-firebase.auth().onAuthStateChanged(u=>{logado=!!u;status((u?'✓ '+u.email.split('@')[0]+' · ':'')+'☁ Online');telaLogin();redesenha()});
-const t=setTimeout(()=>status('Sem conexão'),10000);
-db.doc('config/geral').onSnapshot(d=>{const v=d.exists&&d.data()&&+d.data().meta;if(v&&v!==META){META=v;redesenha()}},()=>{});
-db.collection('dgs').onSnapshot(sn=>{clearTimeout(t);dados=sn.docs.map(d=>d.data()).filter(Boolean);ordenar();telaLogin();redesenha()},e=>{clearTimeout(t);status('Erro ao conectar')})}
-telaLogin();
+firebase.auth().onAuthStateChanged(u=>{usuario=u;logado=!!u&&(u.email||'').toLowerCase()===ADMIN;status(u?'☁ Online':'');ouvir();telaLogin();redesenha()});
+telaLogin()}
 </script>
 </body>
 </html>
