@@ -124,7 +124,7 @@ nav button.on{background:#e0a90f;color:#1c2a20}
 <button class="btn p" onclick="salvar()">Salvar DG</button>
 <button class="btn" onclick="limpar();tela('resumo',document.getElementById('navResumo'))">Cancelar</button>
 <datalist id="dlTour"></datalist><datalist id="dlIns"></datalist>
-<button class="btn" id="btnSeed" style="display:none" onclick="carregarIniciais()">Carregar os 4 DGs já lançados</button>
+<button class="btn" id="btnSeed" style="display:none" onclick="carregarIniciais()">Carregar DGs que faltam</button>
 <button class="btn" id="btnSair" onclick="sair()" style="margin-top:16px">Sair</button>
 </div>
 </section>
@@ -305,8 +305,9 @@ const INICIAL=[{"id": 1, "tipo": "vaca", "fazenda": "Papaiz", "estacao": "2026/2
 let logado=false;
 function telaLogin(){const on=!db||logado;document.getElementById('loginBox').style.display=on?'none':'';document.getElementById('formBox').style.display=on?'':'none';
 document.getElementById('btnSair').style.display=db&&logado?'':'none';
-document.getElementById('meta').disabled=!!db&&!logado;document.getElementById('btnSeed').style.display=db&&logado&&!dados.length?'':'none'}
-async function carregarIniciais(){if(!db||!logado)return;for(const r of INICIAL)await db.collection('dgs').doc(String(r.id)).set(r)}
+document.getElementById('meta').disabled=!!db&&!logado;document.getElementById('btnSeed').style.display=db&&logado&&faltam().length?'':'none'}
+function faltam(){const ids=new Set(dados.map(r=>String(r.id)));return INICIAL.filter(r=>!ids.has(String(r.id)))}
+async function carregarIniciais(){if(!db||!logado)return;for(const r of faltam())await db.collection('dgs').doc(String(r.id)).set(r)}
 function sair(){if(window.firebase&&db)firebase.auth().signOut()}
 document.getElementById('loginForm').addEventListener('submit',e=>{e.preventDefault();const m=document.getElementById('loginMsg');m.innerHTML='';
 firebase.auth().signInWithEmailAndPassword(document.getElementById('lEmail').value.trim(),document.getElementById('lSenha').value).catch(()=>{m.innerHTML='<div class="err">E-mail ou senha incorretos.</div>'})});
