@@ -58,6 +58,8 @@ nav button.on{background:#e0a90f;color:#1c2a20}
 .secTipo{font-size:22px;color:#163d2e;margin:22px 0 10px;padding:8px 12px;background:#e2ece5;border-left:5px solid #2e6b4c;border-radius:6px}
 .g3m{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.g3m label{font-size:12px;color:#5d6c61;margin:0;display:flex;flex-direction:column;gap:3px}.g3m input{text-align:center;font-weight:600}
 .aval td,.aval th{vertical-align:middle}.aval td{padding:7px 4px}.aval .tt{background:#eef4ef}.aval .pos{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:#e2ece5;color:#2e6b4c;font-size:12px;font-weight:700;margin-right:6px}.aval tr:nth-child(2) .pos{background:#e0a526;color:#fff}.aval .tot2 td{border-top:2px solid #c9d3cb;font-weight:600}
+.metasbox summary{cursor:pointer;list-style:none;font-size:16px;color:#163d2e}.metasbox summary::-webkit-details-marker{display:none}.metasbox summary::after{content:'▾';float:right;color:#5d6c61}.metasbox[open] summary::after{content:'▴'}#metasRes{font-size:13px;color:#5d6c61;font-weight:400}
+.abas{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e2ece5;padding:4px;border-radius:12px;margin:4px 0 14px}.abas button{border:0;background:transparent;padding:11px;border-radius:9px;font-size:16px;font-weight:600;color:#2e6b4c}.abas button.on{background:#163d2e;color:#fff;box-shadow:0 2px 6px rgba(22,61,46,.25)}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -157,10 +159,10 @@ body.so-ver #navLancar,body.so-ver .acts{display:none!important}
 <div><label>Fazenda</label><select id="fFaz" onchange="resumo()"><option value="">Todas</option><option>Papaiz</option><option>Progresso</option></select></div>
 <div><label>Tipo</label><select id="fTipo" onchange="resumo()"><option value="">Vacas + novilhas</option><option value="vaca">Vacas paridas</option><option value="novilha">Novilhas</option></select></div>
 </div>
-<div class="card"><h2 style="margin-bottom:8px">Metas</h2>
+<details class="card metasbox"><summary><b>Metas</b><span id="metasRes"></span></summary><div style="margin-top:10px">
 <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><label for="meta" style="margin:0;flex:1;font-size:15px;color:#1c2a20">Vacas paridas · 1ª IATF (%)</label><input id="meta" type="number" min="1" max="100" inputmode="numeric" style="width:80px;text-align:center;font-weight:600" onchange="setMeta(this.value)"></div>
 <div style="font-size:13px;font-weight:600;color:#5d6c61;margin:6px 0 4px">Novilhas</div>
-<div class="g3m"><label>1ª IATF (%)<input id="mn1" type="number" min="1" max="100" inputmode="numeric" onchange="setMetaNov()"></label><label>Vazias que pegam no cio (%)<input id="mnc" type="number" min="1" max="100" inputmode="numeric" onchange="setMetaNov()"></label><label>Final da estação (%)<input id="mnf" type="number" min="1" max="100" inputmode="numeric" onchange="setMetaNov()"></label></div></div>
+<div class="g3m"><label>1ª IATF (%)<input id="mn1" type="number" min="1" max="100" inputmode="numeric" onchange="setMetaNov()"></label><label>Vazias que pegam no cio (%)<input id="mnc" type="number" min="1" max="100" inputmode="numeric" onchange="setMetaNov()"></label><label>Final da estação (%)<input id="mnf" type="number" min="1" max="100" inputmode="numeric" onchange="setMetaNov()"></label></div></div></details>
 <div id="resumoBox"></div>
 </section>
 
@@ -313,14 +315,17 @@ return`<div class="card"><h2>${titulo}</h2><table><tr><th></th><th class="n">Qtd
 linhas.map(([k,v])=>{const p=v.q?v.p/v.q*100:0,cl=v.q>=30?(p>=media+5?'bom':p<=media-5?'ruim':''):'';return`<tr><td>${esc(k)}${amostra&&v.q<30?'<span class="tag">amostra pequena</span>':''}</td><td class="n">${v.q}</td><td class="n">${v.p}</td><td class="n ${cl}">${pct(v.p,v.q)}</td></tr>`}).join('')+'</table></div>'}
 
 function setMeta(v){v=Math.min(100,Math.max(1,n(v)||60));META=v;try{localStorage.setItem('iatfMeta',v)}catch(e){}if(db)db.doc('config/geral').set({meta:v}).catch(()=>{});resumo()}
+let GRP='vaca';
 function resumo(){document.getElementById('meta').value=META;['mn1','mnc','mnf'].forEach((i,k)=>document.getElementById(i).value=[MN.i1,MN.c,MN.f][k]);const f=document.getElementById('fFaz').value,tp=document.getElementById('fTipo').value;
 const box=document.getElementById('resumoBox'),T=dados.filter(r=>(!f||r.fazenda===f)&&(!tp||r.tipo===tp));
 if(!T.length){box.innerHTML='<div class="card">Nenhum DG lançado ainda.</div>';return}
-box.innerHTML=(tp?'':visaoGeral(T))+['vaca','novilha'].filter(k=>T.some(r=>r.tipo===k)).map(k=>`<h2 class="secTipo">${k==='vaca'?'Vacas paridas':'Novilhas'}</h2>`+(k==='novilha'?comMeta(MN.i1,()=>bloco(T.filter(r=>r.tipo===k),f,'')):bloco(T.filter(r=>r.tipo===k),f,''))).join('')}
+document.getElementById('metasRes').textContent=` · vacas ${META}% · novilhas ${MN.i1}% / ${MN.c}% / ${MN.f}%`;
+const grps=['vaca','novilha'].filter(k=>T.some(r=>r.tipo===k)),abas=!tp&&grps.length>1;if(abas&&!grps.includes(GRP))GRP=grps[0];
+box.innerHTML=(tp?'':visaoGeral(T))+(abas?`<div class="abas">${grps.map(k=>`<button class="${k===GRP?'on':''}" onclick="GRP='${k}';resumo()">${k==='vaca'?'Vacas paridas':'Novilhas'}</button>`).join('')}</div>`:'')+grps.filter(k=>!abas||k===GRP).map(k=>(abas?'':`<h2 class="secTipo">${k==='vaca'?'Vacas paridas':'Novilhas'}</h2>`)+(k==='novilha'?comMeta(MN.i1,()=>bloco(T.filter(r=>r.tipo===k),f,'')):bloco(T.filter(r=>r.tipo===k),f,''))).join('')}
 function visaoGeral(T){const V=T.filter(r=>r.tipo==='vaca'),N=T.filter(r=>r.tipo==='novilha');
 const sv=soma(V.map(r=>soma(r.cat))),sn=soma(N.map(r=>soma(r.cat))),p2=N.reduce((s,r)=>s+soma((r.ia2&&r.ia2.cat)||[]).p,0),tl=N.reduce((s,r)=>s+(r.totLote||soma(r.cat).q),0);
 const cel=(p,q)=>q?`<b style="color:${corP(p/q*100,q<30)}">${pct(p,q)}%</b><small style="color:#5d6c61"> ${p}/${q}</small>`:'<span style="color:#B4B2A9">–</span>';
-const kp=(t,s,extra)=>`<div style="flex:1;background:#fff;border:1px solid #d3dacf;border-radius:10px;padding:12px"><div style="font-size:13px;color:#5d6c61">${t} · 1ª IATF</div><div style="font-size:30px;font-weight:700;color:${corP(s.q?s.p/s.q*100:0,false)}">${s.q?pct(s.p,s.q)+'%':'–'}</div><div style="font-size:13px;color:#5d6c61">${s.p} prenhes de ${s.q}</div>${extra||''}</div>`;
+const kp=(t,s,extra)=>`<div onclick="GRP='${t==='Novilhas'?'novilha':'vaca'}';resumo();document.querySelector('.abas')&&document.querySelector('.abas').scrollIntoView({behavior:'smooth'})" style="cursor:pointer;flex:1;background:#fff;border:1px solid #d3dacf;border-radius:10px;padding:12px"><div style="font-size:13px;color:#5d6c61">${t} · 1ª IATF</div><div style="font-size:30px;font-weight:700;color:${corP(s.q?s.p/s.q*100:0,false)}">${s.q?pct(s.p,s.q)+'%':'–'}</div><div style="font-size:13px;color:#5d6c61">${s.p} prenhes de ${s.q}</div>${extra||''}</div>`;
 let h=`<div class="card"><h2>Resumo geral</h2><p style="font-size:13px;color:#5d6c61;margin:-4px 0 10px">Metas: vacas ${META}% · novilhas ${MN.i1}% na 1ª IATF e ${MN.f}% no final</p><div style="display:flex;gap:8px">${kp('Vacas paridas',sv)}${comMeta(MN.i1,()=>kp('Novilhas',sn,tl?`<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #d3dacf;font-size:13px">Com IA no cio: <b style="color:${corM((sn.p+p2)/tl*100,MN.f)}">${pct(sn.p+p2,tl)}%</b> <small style="color:#5d6c61">${sn.p+p2}/${tl} · meta ${MN.f}%</small></div>`:''))}</div></div>`;
 const tabela2=(tit,campo)=>{const a=Object.fromEntries(agrupa(V,campo)),b=Object.fromEntries(agrupa(N,campo)),nomes=[...new Set([...Object.keys(a),...Object.keys(b)])].sort();if(!nomes.length)return'';
 return`<div class="card"><h2>${tit} · 1ª IATF</h2><table><tr><th></th><th class="n">Vacas paridas</th><th class="n">Novilhas</th></tr>${nomes.map(k=>`<tr><td>${esc(k)}</td><td class="n">${a[k]?cel(a[k].p,a[k].q):cel(0,0)}</td><td class="n">${b[k]?comMeta(MN.i1,()=>cel(b[k].p,b[k].q)):cel(0,0)}</td></tr>`).join('')}</table><p style="font-size:12px;color:#5d6c61;margin:8px 0 0">Cinza: menos de 30 animais. Detalhes de cada grupo mais abaixo.</p></div>`};
@@ -336,8 +341,8 @@ const LN=L.filter(r=>r.tipo==='novilha');
 if(LN.length){let T=0,P1=0,P2=0;const rows=LN.map(r=>{const s=soma(r.cat),s2=soma((r.ia2&&r.ia2.cat)||[]),tl=r.totLote||s.q;T+=tl;P1+=s.p;P2+=s2.p;return`<tr><td>${fmtData(r.dataDG)}<br><small>${esc(r.lote)}${f?'':' · '+esc(r.fazenda)}</small></td><td class="n">${tl}</td><td class="n">${s.p}</td><td class="n">${s2.q?s2.p+'/'+s2.q:'–'}</td><td class="n"><b style="color:${corM(tl?(s.p+s2.p)/tl*100:0,MN.f)}">${pct(s.p+s2.p,tl)}</b></td></tr>`}).join('');
 h+=`<div class="card"><h2>Novilhas · acumulado da estação</h2><p style="font-size:13px;color:#5d6c61;margin:-4px 0 10px">1ª IATF + IA no cio, sobre o total do lote · meta ${MN.f}%</p><table><tr><th>DG / lote</th><th class="n">Lote</th><th class="n">1ª IATF</th><th class="n">IA cio</th><th class="n">%</th></tr>${rows}${LN.length>1?`<tr><td><b>Total</b></td><td class="n"><b>${T}</b></td><td class="n"><b>${P1}</b></td><td class="n"><b>${P2}</b></td><td class="n"><b style="color:${corM(T?(P1+P2)/T*100:0,MN.f)}">${pct(P1+P2,T)}</b></td></tr>`:''}</table>${metasNovHTML(LN)}</div>`;
 }
-if(L[0]&&L[0].tipo==='vaca'&&agrupa(L,'cat').length>1)h+=quadro(L,'cat','Categorias',f);
-h+=quadro(L,'tour','Touros / sêmen',f)+quadro(L,'ins','Inseminadores',f);
+if(L[0]&&L[0].tipo==='vaca'&&agrupa(L,'cat').length>1)h+=quadro(L,'cat','Categorias · Vacas paridas',f);
+const gN=L[0]&&L[0].tipo==='novilha'?'Novilhas':'Vacas paridas';h+=quadro(L,'tour','Touros / sêmen · '+gN,f)+quadro(L,'ins','Inseminadores · '+gN,f);
 return h}
 function quadro(L,campo,titulo,f){const nov=L.some(r=>r.tipo==='novilha'),z={q:0,p:0};
 const a=Object.fromEntries(agrupa(L,campo)),b=nov&&campo!=='cat'?Object.fromEntries(agrupa(L.filter(r=>r.ia2).map(r=>r.ia2),campo)):{};
