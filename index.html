@@ -279,7 +279,7 @@ const nomes=[...new Set([...Object.keys(a),...Object.keys(b)])];if(!nomes.length
 const z={q:0,p:0},rows=nomes.map(k=>{const x=a[k]||z,y=b[k]||z;return{k,x,y,t:{q:x.q+y.q,p:x.p+y.p}}}).sort((u,v)=>(v.t.q?v.t.p/v.t.q:0)-(u.t.q?u.t.p/u.t.q:0));
 const c=o=>o.q?`<b style="color:${o.q<30?'#8a877e':corM(o.p/o.q*100,MN.i1)}">${pct(o.p,o.q)}%</b><br><small style="color:#5d6c61">${o.p}/${o.q}</small>`:'<span style="color:#B4B2A9">–</span>';
 const T=rows.reduce((s,r)=>({x:{q:s.x.q+r.x.q,p:s.x.p+r.x.p},y:{q:s.y.q+r.y.q,p:s.y.p+r.y.p},t:{q:s.t.q+r.t.q,p:s.t.p+r.t.p}}),{x:{...z},y:{...z},t:{...z}});
-return`<div class="card"><h2>${titulo}</h2><p style="font-size:13px;color:#5d6c61;margin:-4px 0 10px">Ordenado pelo total (IATF + cio) · prenhes/doses · cinza: menos de 30 doses</p>
+return`<div class="card"><h2>${titulo}</h2><p style="font-size:13px;color:#5d6c61;margin:-4px 0 10px"><b>Ordem pelo total (IATF + Cio)</b> — para comparar inseminador de forma justa, veja o Ranking (só 1ª IATF) · prenhes/doses · cinza: menos de 30 doses</p>
 <table class="aval"><tr><th></th><th class="n">IATF</th><th class="n">Cio</th><th class="n">IATF + Cio</th></tr>${rows.map((r,i)=>`<tr><td><span class="pos">${i+1}</span>${esc(r.k)}</td><td class="n">${c(r.x)}</td><td class="n">${c(r.y)}</td><td class="n tt">${c(r.t)}</td></tr>`).join('')}
 <tr class="tot2"><td>Total</td><td class="n">${c(T.x)}</td><td class="n">${c(T.y)}</td><td class="n tt">${c(T.t)}</td></tr></table></div>`}
 function corP(p,peq){return peq?'#B4B2A9':p>=META?'#2e6b4c':p>=META-5?'#d39a0c':'#A32D2D'}
@@ -300,7 +300,7 @@ function ranking(L){const fzs=[...new Set(L.map(r=>r.fazenda))];const it=[];
 fzs.forEach(fz=>{const Lf=L.filter(r=>r.fazenda===fz);agrupa(Lf,'ins').forEach(([k,v])=>{if(v.q>=30)it.push({k,fz,v,d:v.p/v.q*100-META})})});
 if(it.length<2)return'';it.sort((a,b)=>b.d-a.d);
 const f1=x=>(x>=0?'+':'−')+Math.abs(x).toFixed(1).replace('.',',');
-return`<div class="card"><h2 style="margin-bottom:2px">Ranking inseminadores</h2><p style="font-size:12px;color:#5d6c61;margin-bottom:8px">Pontos acima ou abaixo da meta de ${META}% · mínimo 30 vacas</p>`+
+return`<div class="card"><h2 style="margin-bottom:2px">Ranking inseminadores · base 1ª IATF</h2><p style="font-size:12px;color:#5d6c61;margin-bottom:8px">Pontos acima ou abaixo da meta de ${META}% · mínimo 30 vacas</p>`+
 it.map((x,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:7px 0;${i?'border-top:1px solid #e4e8e0':''}"><span style="width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;${i===0?'background:#e0a90f;color:#1c2a20':'background:#e4e8e0;color:#5d6c61'}">${i+1}</span><span style="flex:1;min-width:0">${esc(x.k)} <small style="color:#5d6c61">${esc(x.fz)} · ${pct(x.v.p,x.v.q)}%</small></span><span style="font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;${x.d>=0?'color:#2e6b4c;font-weight:600':'color:#5d6c61'}">${x.d>=0?'+'+x.d.toFixed(1).replace('.',',')+' na meta':'faltam '+(-x.d).toFixed(1).replace('.',',')}</span></div>`).join('')+'</div>'}
 function touroFazenda(L,media){const faz=[...new Set(L.map(r=>r.fazenda))].sort();if(faz.length<2)return'';
 const m={};L.forEach(r=>(r.tour||[]).forEach(x=>{m[x.nome]=m[x.nome]||{};const o=m[x.nome][r.fazenda]=m[x.nome][r.fazenda]||{q:0,p:0};o.q+=x.q;o.p+=x.p}));
@@ -324,26 +324,32 @@ const kp=(t,s,extra)=>`<div style="flex:1;background:#fff;border:1px solid #d3da
 let h=`<div class="card"><h2>Resumo geral</h2><p style="font-size:13px;color:#5d6c61;margin:-4px 0 10px">Metas: vacas ${META}% · novilhas ${MN.i1}% na 1ª IATF e ${MN.f}% no final</p><div style="display:flex;gap:8px">${kp('Vacas paridas',sv)}${comMeta(MN.i1,()=>kp('Novilhas',sn,tl?`<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #d3dacf;font-size:13px">Com IA no cio: <b style="color:${corM((sn.p+p2)/tl*100,MN.f)}">${pct(sn.p+p2,tl)}%</b> <small style="color:#5d6c61">${sn.p+p2}/${tl} · meta ${MN.f}%</small></div>`:''))}</div></div>`;
 const tabela2=(tit,campo)=>{const a=Object.fromEntries(agrupa(V,campo)),b=Object.fromEntries(agrupa(N,campo)),nomes=[...new Set([...Object.keys(a),...Object.keys(b)])].sort();if(!nomes.length)return'';
 return`<div class="card"><h2>${tit} · 1ª IATF</h2><table><tr><th></th><th class="n">Vacas paridas</th><th class="n">Novilhas</th></tr>${nomes.map(k=>`<tr><td>${esc(k)}</td><td class="n">${a[k]?cel(a[k].p,a[k].q):cel(0,0)}</td><td class="n">${b[k]?comMeta(MN.i1,()=>cel(b[k].p,b[k].q)):cel(0,0)}</td></tr>`).join('')}</table><p style="font-size:12px;color:#5d6c61;margin:8px 0 0">Cinza: menos de 30 animais. Detalhes de cada grupo mais abaixo.</p></div>`};
-h+=tabela2('Touros / sêmen','tour')+tabela2('Inseminadores','ins');return h}
+return h}
 function bloco(L,f,tp){let h='';
 const tot=soma(L.map(r=>soma(r.cat))),rec=L.reduce((s,r)=>s+vaz(r),0),media=tot.q?tot.p/tot.q*100:0;
 const vac=soma(L.filter(r=>r.tipo==='vaca').map(r=>soma(r.cat))),nov=soma(L.filter(r=>r.tipo==='novilha').map(r=>soma(r.cat)));
 h=`<div class="kpi"><div><span>Inseminadas</span><b>${tot.q}</b></div><div><span>Prenhes</span><b>${tot.p}</b></div><div style="border-color:${corP(media,false)}"><span>Prenhez 1ª IATF · meta ${META}%</span><b style="color:${corP(media,false)}">${pct(tot.p,tot.q)}%</b><small style="display:block;font-size:13px;color:#5d6c61">${media>=META?'Na meta':(META-media).toFixed(1).replace('.',',')+' pontos abaixo'}</small></div><div><span>Recinc</span><b>${rec}</b></div></div>`;
-if(!tp&&vac.q&&nov.q)h+=`<div class="card"><h2>Vacas x novilhas</h2><table><tr><th></th><th class="n">Qtde</th><th class="n">Pren.</th><th class="n">%</th></tr><tr><td>Vacas paridas</td><td class="n">${vac.q}</td><td class="n">${vac.p}</td><td class="n">${pct(vac.p,vac.q)}</td></tr><tr><td>Novilhas</td><td class="n">${nov.q}</td><td class="n">${nov.p}</td><td class="n">${pct(nov.p,nov.q)}</td></tr></table></div>`;
+if(false)h+=`<div class="card"><h2>Vacas x novilhas</h2><table><tr><th></th><th class="n">Qtde</th><th class="n">Pren.</th><th class="n">%</th></tr><tr><td>Vacas paridas</td><td class="n">${vac.q}</td><td class="n">${vac.p}</td><td class="n">${pct(vac.p,vac.q)}</td></tr><tr><td>Novilhas</td><td class="n">${nov.q}</td><td class="n">${nov.p}</td><td class="n">${pct(nov.p,nov.q)}</td></tr></table></div>`;
 h+=`<div class="card"><h2>Por DG</h2><table><tr><th>DG</th><th>Grupo</th><th class="n">Qtde</th><th class="n">Pren.</th><th class="n">%</th></tr>`+L.map(r=>{const s=soma(r.cat);return`<tr><td>${fmtData(r.dataDG)}${f?'':'<br><small>'+esc(r.fazenda)+'</small>'}</td><td>${esc(grupo(r))}</td><td class="n">${s.q}</td><td class="n">${s.p}</td><td class="n">${pct(s.p,s.q)}</td></tr>`}).join('')+'</table></div>';
 if(!f&&porFazenda(L).length>1){const pf=porFazenda(L).map(([k,v])=>[k,v.q?v.p/v.q*100:0]).sort((a,b)=>b[1]-a[1]);h+=graficoMeta('Fazendas',porFazenda(L),media,false).replace('</h2>',`</h2>`).replace('<div style="margin-bottom:10px">',`<p style="font-size:13px;color:#5d6c61;margin:-4px 0 10px">${esc(pf[0][0])} na frente por ${(pf[0][1]-pf[1][1]).toFixed(1).replace('.',',')} pontos</p><div style="margin-bottom:10px">`)}
 const LN=L.filter(r=>r.tipo==='novilha');
 if(LN.length){let T=0,P1=0,P2=0;const rows=LN.map(r=>{const s=soma(r.cat),s2=soma((r.ia2&&r.ia2.cat)||[]),tl=r.totLote||s.q;T+=tl;P1+=s.p;P2+=s2.p;return`<tr><td>${fmtData(r.dataDG)}<br><small>${esc(r.lote)}${f?'':' · '+esc(r.fazenda)}</small></td><td class="n">${tl}</td><td class="n">${s.p}</td><td class="n">${s2.q?s2.p+'/'+s2.q:'–'}</td><td class="n"><b style="color:${corM(tl?(s.p+s2.p)/tl*100:0,MN.f)}">${pct(s.p+s2.p,tl)}</b></td></tr>`}).join('');
 h+=`<div class="card"><h2>Novilhas · acumulado da estação</h2><p style="font-size:13px;color:#5d6c61;margin:-4px 0 10px">1ª IATF + IA no cio, sobre o total do lote · meta ${MN.f}%</p><table><tr><th>DG / lote</th><th class="n">Lote</th><th class="n">1ª IATF</th><th class="n">IA cio</th><th class="n">%</th></tr>${rows}${LN.length>1?`<tr><td><b>Total</b></td><td class="n"><b>${T}</b></td><td class="n"><b>${P1}</b></td><td class="n"><b>${P2}</b></td><td class="n"><b style="color:${corM(T?(P1+P2)/T*100:0,MN.f)}">${pct(P1+P2,T)}</b></td></tr>`:''}</table>${metasNovHTML(LN)}</div>`;
-h+=avalNov(LN,'tour','Avaliação de touros · novilhas')+avalNov(LN,'ins','Avaliação de inseminadores · novilhas')}
-h+=grafico('Categoria',agrupa(L,'cat'),media,false);
-h+=grafico('Touros / sêmen',agrupa(L,'tour'),media,true);
-if(!f)h+=touroFazenda(L,media);
-const fzs=[...new Set(L.map(r=>r.fazenda))].sort();
-h+=ranking(L);
-if(fzs.length>1)fzs.forEach(fz=>{const Lf=L.filter(r=>r.fazenda===fz),sf=soma(Lf.map(r=>soma(r.cat))),mf=sf.q?sf.p/sf.q*100:0;h+=graficoMeta('Inseminadores · '+esc(fz),agrupa(Lf,'ins'),mf,true)});
-else h+=graficoMeta('Inseminadores',agrupa(L,'ins'),media,true);
+}
+if(L[0]&&L[0].tipo==='vaca'&&agrupa(L,'cat').length>1)h+=quadro(L,'cat','Categorias',f);
+h+=quadro(L,'tour','Touros / sêmen',f)+quadro(L,'ins','Inseminadores',f);
 return h}
+function quadro(L,campo,titulo,f){const nov=L.some(r=>r.tipo==='novilha'),z={q:0,p:0};
+const a=Object.fromEntries(agrupa(L,campo)),b=nov&&campo!=='cat'?Object.fromEntries(agrupa(L.filter(r=>r.ia2).map(r=>r.ia2),campo)):{};
+const fzs=[...new Set(L.map(r=>r.fazenda))].sort(),porF=!f&&fzs.length>1&&campo!=='cat';
+const rows=[...new Set([...Object.keys(a),...Object.keys(b)])].map(k=>{const x=a[k]||z,y=b[k]||z;return{k,x,y,t:{q:x.q+y.q,p:x.p+y.p}}});
+const pc=o=>o.q?o.p/o.q:-1,bons=rows.filter(r=>r.x.q>=30).sort((u,v)=>pc(v.x)-pc(u.x)),poucos=rows.filter(r=>r.x.q<30).sort((u,v)=>v.x.q-u.x.q);
+const c=(o,cor)=>o.q?`<b style="color:${cor?corP(o.p/o.q*100,false):'#1c2a20'}">${pct(o.p,o.q)}%</b><br><small style="color:#5d6c61">${o.p}/${o.q}</small>`:'<span style="color:#B4B2A9">–</span>';
+const sub=k=>porF?`<div style="font-size:12px;color:#5d6c61;margin-top:2px">${fzs.map(fz=>{const m=Object.fromEntries(agrupa(L.filter(r=>r.fazenda===fz),campo))[k];return m?`${esc(fz)} ${pct(m.p,m.q)}%`:''}).filter(Boolean).join(' · ')}</div>`:'';
+const head=`<tr><th></th><th class="n">1ª IATF</th>${nov&&campo!=='cat'?'<th class="n">Cio</th><th class="n">Total</th>':''}</tr>`;
+const lin=(r,i)=>`<tr><td>${i!=null?`<span class="pos">${i+1}</span>`:''}${esc(r.k)}${sub(r.k)}</td><td class="n">${c(r.x,true)}</td>${nov&&campo!=='cat'?`<td class="n">${c(r.y)}</td><td class="n">${c(r.t)}</td>`:''}</tr>`;
+if(!rows.length)return'';
+return`<div class="card"><h2>${titulo}</h2><p style="font-size:13px;color:#5d6c61;margin:-4px 0 10px">Ordem pela 1ª IATF · cor pela meta${nov&&campo!=='cat'?' · Cio e Total só para consulta':''}</p><table class="aval">${head}${bons.map((r,i)=>lin(r,i)).join('')}</table>${poucos.length?`<div style="margin-top:10px;font-size:13px;font-weight:600;color:#8a877e">Poucos dados (menos de 30 na 1ª IATF)</div><table class="aval" style="opacity:.75">${poucos.map(r=>lin(r,null)).join('')}</table>`:''}</div>`}
 
 function hist(){const b=document.getElementById('histBox');if(!dados.length){b.innerHTML='<div class="card">Nenhum DG lançado ainda.</div>';return}
 b.innerHTML=[...dados].reverse().map(r=>{const s=soma(r.cat);return`<div class="hist"><div class="top"><span>${fmtData(r.dataDG)} · ${esc(grupo(r))}</span><span>${pct(s.p,s.q)}%</span></div><small>${esc(r.fazenda)} · ${esc(r.estacao)} · ${s.q} inseminadas · ${s.p} prenhes · Recinc ${vaz(r)}${r.tipo==='novilha'&&r.ia2&&soma(r.ia2.cat).q?` · IA cio ${soma(r.ia2.cat).p}/${soma(r.ia2.cat).q} · acumulado ${pct(soma(r.cat).p+soma(r.ia2.cat).p,r.totLote||soma(r.cat).q)}%`:''}</small><div class="acts"><button onclick="editar(${r.id})">Editar</button><button onclick="excluir(${r.id})" style="color:#a32d2d">${excluindo===r.id?'Confirmar exclusão':'Excluir'}</button></div></div>`}).join('')}
