@@ -57,6 +57,7 @@ nav button.on{background:#e0a90f;color:#1c2a20}
 .filtro{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .secTipo{font-size:22px;color:#163d2e;margin:22px 0 10px;padding:8px 12px;background:#e2ece5;border-left:5px solid #2e6b4c;border-radius:6px}
 .g3m{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.g3m label{font-size:12px;color:#5d6c61;margin:0;display:flex;flex-direction:column;gap:3px}.g3m input{text-align:center;font-weight:600}
+.aval td,.aval th{vertical-align:middle}.aval td{padding:7px 4px}.aval .tt{background:#eef4ef}.aval .pos{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:#e2ece5;color:#2e6b4c;font-size:12px;font-weight:700;margin-right:6px}.aval tr:nth-child(2) .pos{background:#e0a526;color:#fff}.aval .tot2 td{border-top:2px solid #c9d3cb;font-weight:600}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -273,6 +274,14 @@ function corM(p,m){return p>=m?'#2e6b4c':p>=m-5?'#d39a0c':'#A32D2D'}
 function metasNovHTML(LN){const s1=soma(LN.map(r=>soma(r.cat))),vz=s1.q-s1.p,p2=LN.reduce((s,r)=>s+soma((r.ia2&&r.ia2.cat)||[]).p,0),tl=LN.reduce((s,r)=>s+(r.totLote||soma(r.cat).q),0);
 const lin=(t,v,m,txt)=>{const fal=m-v;return`<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${t}</span><b style="color:${corM(v,m)}">${v.toFixed(1).replace('.',',')}%</b></div><div style="position:relative;height:12px;background:#e4e8e0;border-radius:4px;margin-top:4px"><div style="width:${Math.min(v,100)}%;height:100%;background:${corM(v,m)};border-radius:4px"></div><div style="position:absolute;left:${m}%;top:-3px;width:2px;height:18px;background:#1c2a20"></div></div><small style="color:#5d6c61">${txt} · meta ${m}% · ${fal>0?'faltam '+fal.toFixed(1).replace('.',',')+' pontos':'na meta'}</small></div>`};
 return`<div style="margin-top:14px;padding-top:10px;border-top:1px dashed #d3dacf"><b style="font-size:15px">Metas das novilhas</b>`+lin('1ª IATF',s1.q?s1.p/s1.q*100:0,MN.i1,`${s1.p} de ${s1.q}`)+lin('Vazias que pegaram no cio',vz?p2/vz*100:0,MN.c,`${p2} de ${vz} vazias`)+lin('Final da estação',tl?(s1.p+p2)/tl*100:0,MN.f,`${s1.p+p2} de ${tl}`)+'</div>'}
+function avalNov(LN,campo,titulo){const L2=LN.filter(r=>r.ia2).map(r=>r.ia2);const a=Object.fromEntries(agrupa(LN,campo)),b=Object.fromEntries(agrupa(L2,campo));
+const nomes=[...new Set([...Object.keys(a),...Object.keys(b)])];if(!nomes.length)return'';
+const z={q:0,p:0},rows=nomes.map(k=>{const x=a[k]||z,y=b[k]||z;return{k,x,y,t:{q:x.q+y.q,p:x.p+y.p}}}).sort((u,v)=>(v.t.q?v.t.p/v.t.q:0)-(u.t.q?u.t.p/u.t.q:0));
+const c=o=>o.q?`<b style="color:${o.q<30?'#8a877e':corM(o.p/o.q*100,MN.i1)}">${pct(o.p,o.q)}%</b><br><small style="color:#5d6c61">${o.p}/${o.q}</small>`:'<span style="color:#B4B2A9">–</span>';
+const T=rows.reduce((s,r)=>({x:{q:s.x.q+r.x.q,p:s.x.p+r.x.p},y:{q:s.y.q+r.y.q,p:s.y.p+r.y.p},t:{q:s.t.q+r.t.q,p:s.t.p+r.t.p}}),{x:{...z},y:{...z},t:{...z}});
+return`<div class="card"><h2>${titulo}</h2><p style="font-size:13px;color:#5d6c61;margin:-4px 0 10px">Ordenado pelo total (IATF + cio) · prenhes/doses · cinza: menos de 30 doses</p>
+<table class="aval"><tr><th></th><th class="n">IATF</th><th class="n">Cio</th><th class="n">IATF + Cio</th></tr>${rows.map((r,i)=>`<tr><td><span class="pos">${i+1}</span>${esc(r.k)}</td><td class="n">${c(r.x)}</td><td class="n">${c(r.y)}</td><td class="n tt">${c(r.t)}</td></tr>`).join('')}
+<tr class="tot2"><td>Total</td><td class="n">${c(T.x)}</td><td class="n">${c(T.y)}</td><td class="n tt">${c(T.t)}</td></tr></table></div>`}
 function corP(p,peq){return peq?'#B4B2A9':p>=META?'#2e6b4c':p>=META-5?'#d39a0c':'#A32D2D'}
 function barra(p,cor,media){return`<div style="position:relative;height:14px;background:#e4e8e0;border-radius:4px"><div style="width:${Math.min(p,100)}%;height:100%;background:${cor};border-radius:4px"></div><div title="Meta" style="position:absolute;top:-4px;bottom:-4px;left:${META}%;border-left:3px solid #1c2a20"></div><div title="Média" style="position:absolute;top:-3px;bottom:-3px;left:${media}%;border-left:2px dashed #5d6c61"></div></div>`}
 const LEG=media=>`<p style="font-size:12px;color:#5d6c61;margin-top:4px">Linha cheia: meta ${META}%. Tracejada: média ${pct(media,100)}%. Verde: na meta. Amarelo: até 5 pontos abaixo. Vermelho: mais de 5 abaixo. Cinza: menos de 30 vacas.</p>`;
@@ -326,7 +335,7 @@ if(!f&&porFazenda(L).length>1){const pf=porFazenda(L).map(([k,v])=>[k,v.q?v.p/v.
 const LN=L.filter(r=>r.tipo==='novilha');
 if(LN.length){let T=0,P1=0,P2=0;const rows=LN.map(r=>{const s=soma(r.cat),s2=soma((r.ia2&&r.ia2.cat)||[]),tl=r.totLote||s.q;T+=tl;P1+=s.p;P2+=s2.p;return`<tr><td>${fmtData(r.dataDG)}<br><small>${esc(r.lote)}${f?'':' · '+esc(r.fazenda)}</small></td><td class="n">${tl}</td><td class="n">${s.p}</td><td class="n">${s2.q?s2.p+'/'+s2.q:'–'}</td><td class="n"><b style="color:${corM(tl?(s.p+s2.p)/tl*100:0,MN.f)}">${pct(s.p+s2.p,tl)}</b></td></tr>`}).join('');
 h+=`<div class="card"><h2>Novilhas · acumulado da estação</h2><p style="font-size:13px;color:#5d6c61;margin:-4px 0 10px">1ª IATF + IA no cio, sobre o total do lote · meta ${MN.f}%</p><table><tr><th>DG / lote</th><th class="n">Lote</th><th class="n">1ª IATF</th><th class="n">IA cio</th><th class="n">%</th></tr>${rows}${LN.length>1?`<tr><td><b>Total</b></td><td class="n"><b>${T}</b></td><td class="n"><b>${P1}</b></td><td class="n"><b>${P2}</b></td><td class="n"><b style="color:${corM(T?(P1+P2)/T*100:0,MN.f)}">${pct(P1+P2,T)}</b></td></tr>`:''}</table>${metasNovHTML(LN)}</div>`;
-const L2=LN.filter(r=>r.ia2&&soma(r.ia2.cat).q).map(r=>r.ia2);if(L2.length){const s2=soma(L2.map(x=>soma(x.cat))),m2=s2.q?s2.p/s2.q*100:0;h+=grafico('Touros / sêmen · IA no cio (novilhas)',agrupa(L2,'tour'),m2,true);h+=graficoMeta('Inseminadores · IA no cio (novilhas)',agrupa(L2,'ins'),m2,true)}}
+h+=avalNov(LN,'tour','Avaliação de touros · novilhas')+avalNov(LN,'ins','Avaliação de inseminadores · novilhas')}
 h+=grafico('Categoria',agrupa(L,'cat'),media,false);
 h+=grafico('Touros / sêmen',agrupa(L,'tour'),media,true);
 if(!f)h+=touroFazenda(L,media);
