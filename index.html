@@ -184,9 +184,12 @@ const SEEDS=[{id:20261214001,tipo:'novilha',fazenda:'Papaiz',estacao:'2026/2027'
 cat:[{nome:'Novilhas',q:231,p:100}],tour:[{nome:'GOOGLE',q:57,p:19},{nome:'MAESTRO',q:131,p:59},{nome:'TSUNAMI',q:43,p:22}],ins:[{nome:'BATATA',q:69,p:30},{nome:'CANHOTO',q:162,p:70}],
 ia2:{cat:[{nome:'IA no cio',q:86,p:40}],tour:[{nome:'GOOGLE',q:24,p:12},{nome:'MAESTRO',q:49,p:21},{nome:'TSUNAMI',q:13,p:7}],ins:[{nome:'BATATA',q:76,p:34},{nome:'CANHOTO',q:10,p:6}]}},
 {id:20261214002,tipo:'novilha',fazenda:'Progresso',estacao:'2026/2027',dataDG:'2026-12-14',paricao:'',lote:'Novilhas 2026 (Novilhas, Novilhas 2)',recinc:101,totLote:164,
-cat:[{nome:'Novilhas',q:164,p:63}],tour:[{nome:'GOOGLE',q:77,p:28},{nome:'MAESTRO',q:37,p:13},{nome:'TSUNAMI',q:50,p:22}],ins:[],
-ia2:{cat:[{nome:'IA no cio',q:63,p:38}],tour:[{nome:'MAESTRO',q:23,p:15},{nome:'TSUNAMI',q:40,p:23}],ins:[]}}];
+cat:[{nome:'Novilhas',q:164,p:63}],tour:[{nome:'GOOGLE',q:77,p:28},{nome:'MAESTRO',q:37,p:13},{nome:'TSUNAMI',q:50,p:22}],ins:[{nome:'ALCEMIR',q:55,p:19},{nome:'GILMAR',q:56,p:23},{nome:'THIAGO',q:53,p:21}],
+ia2:{cat:[{nome:'IA no cio',q:63,p:38}],tour:[{nome:'MAESTRO',q:23,p:15},{nome:'TSUNAMI',q:40,p:23}],ins:[{nome:'GILMAR',q:32,p:22},{nome:'THIAGO',q:31,p:16}]}}];
 if(false)try{SEEDS.forEach(r=>{const F='iatfSeed_'+r.id;if(localStorage.getItem(F)||dados.some(x=>x.id===r.id))return;dados.push(JSON.parse(JSON.stringify(r)));localStorage.setItem(F,'1')});dados.sort((a,b)=>String(a.dataDG).localeCompare(String(b.dataDG)));localStorage.setItem(KEY,JSON.stringify(dados))}catch(e){}
+function corrigirIns(){const r=dados.find(x=>x.id===20261214002);if(!r||(r.ins&&r.ins.length))return;const S=SEEDS.find(x=>x.id===20261214002);
+r.ins=JSON.parse(JSON.stringify(S.ins));if(r.ia2)r.ia2.ins=JSON.parse(JSON.stringify(S.ia2.ins));
+if(db)db.collection('dgs').doc(String(r.id)).set(JSON.parse(JSON.stringify(r))).catch(()=>{});else{try{localStorage.setItem(KEY,JSON.stringify(dados))}catch(e){}}}
 let seedNuvem=false;
 function semearNuvem(docs){if(seedNuvem||!db)return;seedNuvem=true;
 new Promise(res=>{let u=null;u=db.doc('config/seeds').onSnapshot(d=>{res(d);try{typeof u==='function'&&u()}catch(e){}},()=>res(null))}).then(d=>{const feitos=(d&&d.exists&&d.data()&&d.data().ids)||[];const novos=SEEDS.filter(r=>!feitos.includes(r.id)&&!docs.some(x=>x&&x.id===r.id));
@@ -349,7 +352,7 @@ async function exportCSV(){if(!dados.length)return expMsg('Nada para exportar.')
 try{const b=new Blob(['\ufeff'+csv()],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Resumos_IATF_JR.csv';document.body.appendChild(a);a.click();a.remove();expMsg('Planilha baixada.',1)}catch(e){expMsg('Não foi possível baixar. Use "Copiar planilha".')}}
 async function copiarCSV(){if(!dados.length)return expMsg('Nada para exportar.');
 try{await navigator.clipboard.writeText(csv().replace(/;/g,'	'));expMsg('Copiado. Cole no Excel ou Google Planilhas.',1)}catch(e){expMsg('Não foi possível copiar.')}}
-dl();limpar();resumo();
+corrigirIns();dl();limpar();resumo();
 /* ===== FIREBASE (GitHub Pages) ===== */
 const firebaseConfig = {
   apiKey: "AIzaSyBfGldqopqCGG04ab9aiZgrIpxG9Lgt8jk",
@@ -373,7 +376,7 @@ db=firebase.firestore();try{db.enablePersistence({synchronizeTabs:true}).catch((
 status('Conectando…');
 db.doc('config/geral').onSnapshot(d=>{const v=d.exists&&d.data()&&+d.data().meta;if(v&&v!==META){META=v;redesenha()}},()=>{});
 db.collection('dgs').onSnapshot({includeMetadataChanges:true},sn=>{status(sn.metadata.fromCache?'Sem internet · mostrando o último salvo':'☁ Sincronizado');
-dados=sn.docs.map(d=>d.data()).filter(Boolean);ordenar();redesenha();if(ADM&&!sn.metadata.fromCache)semearNuvem(dados)},
+dados=sn.docs.map(d=>d.data()).filter(Boolean);ordenar();redesenha();if(ADM&&!sn.metadata.fromCache){semearNuvem(dados);corrigirIns()}},
 e=>status('Sem permissão para ler os dados'))});
 function entrar(){const m=document.getElementById('lmsg');m.textContent='';
 auth.signInWithEmailAndPassword(document.getElementById('lemail').value.trim(),document.getElementById('lsenha').value).catch(()=>{m.textContent='E-mail ou senha incorretos.'})}
