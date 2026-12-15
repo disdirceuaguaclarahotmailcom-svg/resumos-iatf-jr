@@ -56,6 +56,7 @@ nav button.on{background:#e0a90f;color:#1c2a20}
 .tela{display:none}.tela.on{display:block}
 .filtro{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .secTipo{font-size:22px;color:#163d2e;margin:22px 0 10px;padding:8px 12px;background:#e2ece5;border-left:5px solid #2e6b4c;border-radius:6px}
+.g3m{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.g3m label{font-size:12px;color:#5d6c61;margin:0;display:flex;flex-direction:column;gap:3px}.g3m input{text-align:center;font-weight:600}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -155,7 +156,10 @@ body.so-ver #navLancar,body.so-ver .acts{display:none!important}
 <div><label>Fazenda</label><select id="fFaz" onchange="resumo()"><option value="">Todas</option><option>Papaiz</option><option>Progresso</option></select></div>
 <div><label>Tipo</label><select id="fTipo" onchange="resumo()"><option value="">Vacas + novilhas</option><option value="vaca">Vacas paridas</option><option value="novilha">Novilhas</option></select></div>
 </div>
-<div class="card" style="display:flex;align-items:center;gap:10px"><label for="meta" style="margin:0;flex:1;font-size:15px;color:#1c2a20">Meta de prenhez (%)</label><input id="meta" type="number" min="1" max="100" inputmode="numeric" style="width:90px;text-align:center;font-weight:600" onchange="setMeta(this.value)"></div>
+<div class="card"><h2 style="margin-bottom:8px">Metas</h2>
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><label for="meta" style="margin:0;flex:1;font-size:15px;color:#1c2a20">Vacas paridas · 1ª IATF (%)</label><input id="meta" type="number" min="1" max="100" inputmode="numeric" style="width:80px;text-align:center;font-weight:600" onchange="setMeta(this.value)"></div>
+<div style="font-size:13px;font-weight:600;color:#5d6c61;margin:6px 0 4px">Novilhas</div>
+<div class="g3m"><label>1ª IATF (%)<input id="mn1" type="number" min="1" max="100" inputmode="numeric" onchange="setMetaNov()"></label><label>Vazias que pegam no cio (%)<input id="mnc" type="number" min="1" max="100" inputmode="numeric" onchange="setMetaNov()"></label><label>Final da estação (%)<input id="mnf" type="number" min="1" max="100" inputmode="numeric" onchange="setMetaNov()"></label></div></div>
 <div id="resumoBox"></div>
 </section>
 
@@ -195,6 +199,9 @@ function semearNuvem(docs){if(seedNuvem||!db)return;seedNuvem=true;
 new Promise(res=>{let u=null;u=db.doc('config/seeds').onSnapshot(d=>{res(d);try{typeof u==='function'&&u()}catch(e){}},()=>res(null))}).then(d=>{const feitos=(d&&d.exists&&d.data()&&d.data().ids)||[];const novos=SEEDS.filter(r=>!feitos.includes(r.id)&&!docs.some(x=>x&&x.id===r.id));
 if(!novos.length&&SEEDS.every(r=>feitos.includes(r.id)))return;
 Promise.all(novos.map(r=>db.collection('dgs').doc(String(r.id)).set(JSON.parse(JSON.stringify(r))))).then(()=>db.doc('config/seeds').set({ids:[...new Set([...feitos,...SEEDS.map(r=>r.id)])]})).catch(()=>{seedNuvem=false})}).catch(()=>{seedNuvem=false})}
+let MN={i1:50,c:50,f:75};try{MN=Object.assign(MN,JSON.parse(localStorage.getItem('iatfMetaNov'))||{})}catch(e){}
+function setMetaNov(){const g=i=>Math.min(100,Math.max(1,n(document.getElementById(i).value)||0));MN={i1:g('mn1')||50,c:g('mnc')||50,f:g('mnf')||75};try{localStorage.setItem('iatfMetaNov',JSON.stringify(MN))}catch(e){}if(db)db.doc('config/metasNov').set(MN).catch(()=>{});resumo()}
+function comMeta(m,fn){const o=META;META=m;try{return fn()}finally{META=o}}
 let META=60;try{META=+localStorage.getItem('iatfMeta')||60}catch(e){}
 let db=null,telaAtual='resumo',excluindo=null;
 const status=t=>{document.getElementById('status').textContent=t};
@@ -229,7 +236,7 @@ function calc(){[['catRows','catTot'],['tourRows','tourTot'],['insRows','insTot'
 if(tipo==='novilha'){[['cat2Rows','cat2Tot'],['tour2Rows','tour2Tot'],['ins2Rows','ins2Tot']].forEach(([c,t])=>{let Q=0,P=0;document.querySelectorAll('#'+c+' .tb').forEach(r=>{const q=n(r.querySelector('.q').value),p=n(r.querySelector('.p').value);Q+=q;P+=p;const s=r.querySelector('.pc');s.textContent=q?pct(p,q):'–';s.style.color=p>q?'#A32D2D':''});document.getElementById(t).textContent=`${Q} · ${P} · ${pct(P,Q)}%`});
 const C1=soma(ler('catRows',true)),C2=soma(ler('cat2Rows',true)),TL=n(document.getElementById('totLote').value)||C1.q,vz=C1.q-C1.p;
 document.getElementById('ia2Base').textContent=vz?`Base: ${vz} vazias da 1ª IATF.`:'';
-const tp=C1.p+C2.p;document.getElementById('acumBox').innerHTML=TL?`<h2>Acumulado da estação</h2><div style="display:flex;justify-content:space-between;align-items:baseline"><span>${C1.p} (1ª IATF) + ${C2.p} (IA no cio) = <b>${tp}</b> prenhes de ${TL}</span><b style="font-size:26px;color:${corP(tp/TL*100,false)}">${pct(tp,TL)}%</b></div><small style="color:#5d6c61">Vazias no fim: ${TL-tp}</small>`:''}}
+const tp=C1.p+C2.p;document.getElementById('acumBox').innerHTML=TL?`<h2>Acumulado da estação</h2><div style="display:flex;justify-content:space-between;align-items:baseline"><span>${C1.p} (1ª IATF) + ${C2.p} (IA no cio) = <b>${tp}</b> prenhes de ${TL}</span><b style="font-size:26px;color:${corM(tp/TL*100,MN.f)}">${pct(tp,TL)}%</b></div><small style="color:#5d6c61">Vazias no fim: ${TL-tp}</small>`:''}}
 
 function limpar(){editId=null;document.getElementById('tituloForm').textContent='Novo DG';
 ['dataDG','lote','totLote'].forEach(i=>document.getElementById(i).value='');['tour2Rows','ins2Rows'].forEach(i=>document.getElementById(i).innerHTML='');document.getElementById('tourRows').innerHTML='';document.getElementById('insRows').innerHTML='';
@@ -262,6 +269,10 @@ document.getElementById('dlTour').innerHTML=[...t].map(x=>`<option value="${esc(
 
 function grupo(r){return r.tipo==='vaca'?'Paridas '+r.paricao:'Novilhas '+r.lote}
 function agrupa(lista,campo){const m={};lista.forEach(r=>r[campo].forEach(x=>{m[x.nome]=m[x.nome]||{q:0,p:0};m[x.nome].q+=x.q;m[x.nome].p+=x.p}));return Object.entries(m).sort((a,b)=>b[1].q-a[1].q)}
+function corM(p,m){return p>=m?'#2e6b4c':p>=m-5?'#d39a0c':'#A32D2D'}
+function metasNovHTML(LN){const s1=soma(LN.map(r=>soma(r.cat))),vz=s1.q-s1.p,p2=LN.reduce((s,r)=>s+soma((r.ia2&&r.ia2.cat)||[]).p,0),tl=LN.reduce((s,r)=>s+(r.totLote||soma(r.cat).q),0);
+const lin=(t,v,m,txt)=>{const fal=m-v;return`<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${t}</span><b style="color:${corM(v,m)}">${v.toFixed(1).replace('.',',')}%</b></div><div style="position:relative;height:12px;background:#e4e8e0;border-radius:4px;margin-top:4px"><div style="width:${Math.min(v,100)}%;height:100%;background:${corM(v,m)};border-radius:4px"></div><div style="position:absolute;left:${m}%;top:-3px;width:2px;height:18px;background:#1c2a20"></div></div><small style="color:#5d6c61">${txt} · meta ${m}% · ${fal>0?'faltam '+fal.toFixed(1).replace('.',',')+' pontos':'na meta'}</small></div>`};
+return`<div style="margin-top:14px;padding-top:10px;border-top:1px dashed #d3dacf"><b style="font-size:15px">Metas das novilhas</b>`+lin('1ª IATF',s1.q?s1.p/s1.q*100:0,MN.i1,`${s1.p} de ${s1.q}`)+lin('Vazias que pegaram no cio',vz?p2/vz*100:0,MN.c,`${p2} de ${vz} vazias`)+lin('Final da estação',tl?(s1.p+p2)/tl*100:0,MN.f,`${s1.p+p2} de ${tl}`)+'</div>'}
 function corP(p,peq){return peq?'#B4B2A9':p>=META?'#2e6b4c':p>=META-5?'#d39a0c':'#A32D2D'}
 function barra(p,cor,media){return`<div style="position:relative;height:14px;background:#e4e8e0;border-radius:4px"><div style="width:${Math.min(p,100)}%;height:100%;background:${cor};border-radius:4px"></div><div title="Meta" style="position:absolute;top:-4px;bottom:-4px;left:${META}%;border-left:3px solid #1c2a20"></div><div title="Média" style="position:absolute;top:-3px;bottom:-3px;left:${media}%;border-left:2px dashed #5d6c61"></div></div>`}
 const LEG=media=>`<p style="font-size:12px;color:#5d6c61;margin-top:4px">Linha cheia: meta ${META}%. Tracejada: média ${pct(media,100)}%. Verde: na meta. Amarelo: até 5 pontos abaixo. Vermelho: mais de 5 abaixo. Cinza: menos de 30 vacas.</p>`;
@@ -293,17 +304,17 @@ return`<div class="card"><h2>${titulo}</h2><table><tr><th></th><th class="n">Qtd
 linhas.map(([k,v])=>{const p=v.q?v.p/v.q*100:0,cl=v.q>=30?(p>=media+5?'bom':p<=media-5?'ruim':''):'';return`<tr><td>${esc(k)}${amostra&&v.q<30?'<span class="tag">amostra pequena</span>':''}</td><td class="n">${v.q}</td><td class="n">${v.p}</td><td class="n ${cl}">${pct(v.p,v.q)}</td></tr>`}).join('')+'</table></div>'}
 
 function setMeta(v){v=Math.min(100,Math.max(1,n(v)||60));META=v;try{localStorage.setItem('iatfMeta',v)}catch(e){}if(db)db.doc('config/geral').set({meta:v}).catch(()=>{});resumo()}
-function resumo(){document.getElementById('meta').value=META;const f=document.getElementById('fFaz').value,tp=document.getElementById('fTipo').value;
+function resumo(){document.getElementById('meta').value=META;['mn1','mnc','mnf'].forEach((i,k)=>document.getElementById(i).value=[MN.i1,MN.c,MN.f][k]);const f=document.getElementById('fFaz').value,tp=document.getElementById('fTipo').value;
 const box=document.getElementById('resumoBox'),T=dados.filter(r=>(!f||r.fazenda===f)&&(!tp||r.tipo===tp));
 if(!T.length){box.innerHTML='<div class="card">Nenhum DG lançado ainda.</div>';return}
-box.innerHTML=(tp?'':visaoGeral(T))+['vaca','novilha'].filter(k=>T.some(r=>r.tipo===k)).map(k=>`<h2 class="secTipo">${k==='vaca'?'Vacas paridas':'Novilhas'}</h2>`+bloco(T.filter(r=>r.tipo===k),f,'')).join('')}
+box.innerHTML=(tp?'':visaoGeral(T))+['vaca','novilha'].filter(k=>T.some(r=>r.tipo===k)).map(k=>`<h2 class="secTipo">${k==='vaca'?'Vacas paridas':'Novilhas'}</h2>`+(k==='novilha'?comMeta(MN.i1,()=>bloco(T.filter(r=>r.tipo===k),f,'')):bloco(T.filter(r=>r.tipo===k),f,''))).join('')}
 function visaoGeral(T){const V=T.filter(r=>r.tipo==='vaca'),N=T.filter(r=>r.tipo==='novilha');
 const sv=soma(V.map(r=>soma(r.cat))),sn=soma(N.map(r=>soma(r.cat))),p2=N.reduce((s,r)=>s+soma((r.ia2&&r.ia2.cat)||[]).p,0),tl=N.reduce((s,r)=>s+(r.totLote||soma(r.cat).q),0);
 const cel=(p,q)=>q?`<b style="color:${corP(p/q*100,q<30)}">${pct(p,q)}%</b><small style="color:#5d6c61"> ${p}/${q}</small>`:'<span style="color:#B4B2A9">–</span>';
 const kp=(t,s,extra)=>`<div style="flex:1;background:#fff;border:1px solid #d3dacf;border-radius:10px;padding:12px"><div style="font-size:13px;color:#5d6c61">${t} · 1ª IATF</div><div style="font-size:30px;font-weight:700;color:${corP(s.q?s.p/s.q*100:0,false)}">${s.q?pct(s.p,s.q)+'%':'–'}</div><div style="font-size:13px;color:#5d6c61">${s.p} prenhes de ${s.q}</div>${extra||''}</div>`;
-let h=`<div class="card"><h2>Resumo geral · meta ${META}%</h2><div style="display:flex;gap:8px">${kp('Vacas paridas',sv)}${kp('Novilhas',sn,tl?`<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #d3dacf;font-size:13px">Com IA no cio: <b style="color:${corP((sn.p+p2)/tl*100,false)}">${pct(sn.p+p2,tl)}%</b> <small style="color:#5d6c61">${sn.p+p2}/${tl}</small></div>`:'')}</div></div>`;
+let h=`<div class="card"><h2>Resumo geral</h2><p style="font-size:13px;color:#5d6c61;margin:-4px 0 10px">Metas: vacas ${META}% · novilhas ${MN.i1}% na 1ª IATF e ${MN.f}% no final</p><div style="display:flex;gap:8px">${kp('Vacas paridas',sv)}${comMeta(MN.i1,()=>kp('Novilhas',sn,tl?`<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #d3dacf;font-size:13px">Com IA no cio: <b style="color:${corM((sn.p+p2)/tl*100,MN.f)}">${pct(sn.p+p2,tl)}%</b> <small style="color:#5d6c61">${sn.p+p2}/${tl} · meta ${MN.f}%</small></div>`:''))}</div></div>`;
 const tabela2=(tit,campo)=>{const a=Object.fromEntries(agrupa(V,campo)),b=Object.fromEntries(agrupa(N,campo)),nomes=[...new Set([...Object.keys(a),...Object.keys(b)])].sort();if(!nomes.length)return'';
-return`<div class="card"><h2>${tit} · 1ª IATF</h2><table><tr><th></th><th class="n">Vacas paridas</th><th class="n">Novilhas</th></tr>${nomes.map(k=>`<tr><td>${esc(k)}</td><td class="n">${a[k]?cel(a[k].p,a[k].q):cel(0,0)}</td><td class="n">${b[k]?cel(b[k].p,b[k].q):cel(0,0)}</td></tr>`).join('')}</table><p style="font-size:12px;color:#5d6c61;margin:8px 0 0">Cinza: menos de 30 animais. Detalhes de cada grupo mais abaixo.</p></div>`};
+return`<div class="card"><h2>${tit} · 1ª IATF</h2><table><tr><th></th><th class="n">Vacas paridas</th><th class="n">Novilhas</th></tr>${nomes.map(k=>`<tr><td>${esc(k)}</td><td class="n">${a[k]?cel(a[k].p,a[k].q):cel(0,0)}</td><td class="n">${b[k]?comMeta(MN.i1,()=>cel(b[k].p,b[k].q)):cel(0,0)}</td></tr>`).join('')}</table><p style="font-size:12px;color:#5d6c61;margin:8px 0 0">Cinza: menos de 30 animais. Detalhes de cada grupo mais abaixo.</p></div>`};
 h+=tabela2('Touros / sêmen','tour')+tabela2('Inseminadores','ins');return h}
 function bloco(L,f,tp){let h='';
 const tot=soma(L.map(r=>soma(r.cat))),rec=L.reduce((s,r)=>s+vaz(r),0),media=tot.q?tot.p/tot.q*100:0;
@@ -313,8 +324,8 @@ if(!tp&&vac.q&&nov.q)h+=`<div class="card"><h2>Vacas x novilhas</h2><table><tr><
 h+=`<div class="card"><h2>Por DG</h2><table><tr><th>DG</th><th>Grupo</th><th class="n">Qtde</th><th class="n">Pren.</th><th class="n">%</th></tr>`+L.map(r=>{const s=soma(r.cat);return`<tr><td>${fmtData(r.dataDG)}${f?'':'<br><small>'+esc(r.fazenda)+'</small>'}</td><td>${esc(grupo(r))}</td><td class="n">${s.q}</td><td class="n">${s.p}</td><td class="n">${pct(s.p,s.q)}</td></tr>`}).join('')+'</table></div>';
 if(!f&&porFazenda(L).length>1){const pf=porFazenda(L).map(([k,v])=>[k,v.q?v.p/v.q*100:0]).sort((a,b)=>b[1]-a[1]);h+=graficoMeta('Fazendas',porFazenda(L),media,false).replace('</h2>',`</h2>`).replace('<div style="margin-bottom:10px">',`<p style="font-size:13px;color:#5d6c61;margin:-4px 0 10px">${esc(pf[0][0])} na frente por ${(pf[0][1]-pf[1][1]).toFixed(1).replace('.',',')} pontos</p><div style="margin-bottom:10px">`)}
 const LN=L.filter(r=>r.tipo==='novilha');
-if(LN.length){let T=0,P1=0,P2=0;const rows=LN.map(r=>{const s=soma(r.cat),s2=soma((r.ia2&&r.ia2.cat)||[]),tl=r.totLote||s.q;T+=tl;P1+=s.p;P2+=s2.p;return`<tr><td>${fmtData(r.dataDG)}<br><small>${esc(r.lote)}${f?'':' · '+esc(r.fazenda)}</small></td><td class="n">${tl}</td><td class="n">${s.p}</td><td class="n">${s2.q?s2.p+'/'+s2.q:'–'}</td><td class="n"><b style="color:${corP(tl?(s.p+s2.p)/tl*100:0,false)}">${pct(s.p+s2.p,tl)}</b></td></tr>`}).join('');
-h+=`<div class="card"><h2>Novilhas · acumulado da estação</h2><p style="font-size:13px;color:#5d6c61;margin:-4px 0 10px">1ª IATF + IA no cio, sobre o total do lote</p><table><tr><th>DG / lote</th><th class="n">Lote</th><th class="n">1ª IATF</th><th class="n">IA cio</th><th class="n">%</th></tr>${rows}${LN.length>1?`<tr><td><b>Total</b></td><td class="n"><b>${T}</b></td><td class="n"><b>${P1}</b></td><td class="n"><b>${P2}</b></td><td class="n"><b style="color:${corP(T?(P1+P2)/T*100:0,false)}">${pct(P1+P2,T)}</b></td></tr>`:''}</table></div>`;
+if(LN.length){let T=0,P1=0,P2=0;const rows=LN.map(r=>{const s=soma(r.cat),s2=soma((r.ia2&&r.ia2.cat)||[]),tl=r.totLote||s.q;T+=tl;P1+=s.p;P2+=s2.p;return`<tr><td>${fmtData(r.dataDG)}<br><small>${esc(r.lote)}${f?'':' · '+esc(r.fazenda)}</small></td><td class="n">${tl}</td><td class="n">${s.p}</td><td class="n">${s2.q?s2.p+'/'+s2.q:'–'}</td><td class="n"><b style="color:${corM(tl?(s.p+s2.p)/tl*100:0,MN.f)}">${pct(s.p+s2.p,tl)}</b></td></tr>`}).join('');
+h+=`<div class="card"><h2>Novilhas · acumulado da estação</h2><p style="font-size:13px;color:#5d6c61;margin:-4px 0 10px">1ª IATF + IA no cio, sobre o total do lote · meta ${MN.f}%</p><table><tr><th>DG / lote</th><th class="n">Lote</th><th class="n">1ª IATF</th><th class="n">IA cio</th><th class="n">%</th></tr>${rows}${LN.length>1?`<tr><td><b>Total</b></td><td class="n"><b>${T}</b></td><td class="n"><b>${P1}</b></td><td class="n"><b>${P2}</b></td><td class="n"><b style="color:${corM(T?(P1+P2)/T*100:0,MN.f)}">${pct(P1+P2,T)}</b></td></tr>`:''}</table>${metasNovHTML(LN)}</div>`;
 const L2=LN.filter(r=>r.ia2&&soma(r.ia2.cat).q).map(r=>r.ia2);if(L2.length){const s2=soma(L2.map(x=>soma(x.cat))),m2=s2.q?s2.p/s2.q*100:0;h+=grafico('Touros / sêmen · IA no cio (novilhas)',agrupa(L2,'tour'),m2,true);h+=graficoMeta('Inseminadores · IA no cio (novilhas)',agrupa(L2,'ins'),m2,true)}}
 h+=grafico('Categoria',agrupa(L,'cat'),media,false);
 h+=grafico('Touros / sêmen',agrupa(L,'tour'),media,true);
@@ -375,6 +386,7 @@ document.getElementById('quem').textContent=u.email+' · Sair';
 db=firebase.firestore();try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 status('Conectando…');
 db.doc('config/geral').onSnapshot(d=>{const v=d.exists&&d.data()&&+d.data().meta;if(v&&v!==META){META=v;redesenha()}},()=>{});
+db.doc('config/metasNov').onSnapshot(d=>{const v=d.exists&&d.data();if(v&&v.f){MN={i1:+v.i1||50,c:+v.c||50,f:+v.f||75};redesenha()}},()=>{});
 db.collection('dgs').onSnapshot({includeMetadataChanges:true},sn=>{status(sn.metadata.fromCache?'Sem internet · mostrando o último salvo':'☁ Sincronizado');
 dados=sn.docs.map(d=>d.data()).filter(Boolean);ordenar();redesenha();if(ADM&&!sn.metadata.fromCache){semearNuvem(dados);corrigirIns()}},
 e=>status('Sem permissão para ler os dados'))});
