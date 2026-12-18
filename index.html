@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#2e6b4c">
 <title>Resumos IATF JR</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="claude:search" content="App de controle de prenhez da 1ª IATF por DG, com lançamento por categoria, touro/sêmen e inseminador. Mostra resumo acumulado da estação com gráficos de barras e média. Tela verde no estilo de app de fazenda, para celular.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
@@ -414,5 +417,6 @@ function entrar(){const m=document.getElementById('lmsg');m.textContent='';
 auth.signInWithEmailAndPassword(document.getElementById('lemail').value.trim(),document.getElementById('lsenha').value).catch(()=>{m.textContent='E-mail ou senha incorretos.'})}
 function sair(){auth.signOut().then(()=>location.reload())}
 </script>
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>
