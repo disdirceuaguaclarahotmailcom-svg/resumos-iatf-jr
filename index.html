@@ -411,7 +411,9 @@ status('Conectando…');
 db.doc('config/geral').onSnapshot(d=>{const v=d.exists&&d.data()&&+d.data().meta;if(v&&v!==META){META=v;redesenha()}},()=>{});
 db.doc('config/metasNov').onSnapshot(d=>{const v=d.exists&&d.data();if(v&&v.f){MN={i1:+v.i1||50,c:+v.c||50,f:+v.f||75};redesenha()}},()=>{});
 db.collection('dgs').onSnapshot({includeMetadataChanges:true},sn=>{status(sn.metadata.fromCache?'Sem internet · mostrando o último salvo':'☁ Sincronizado');
-dados=sn.docs.map(d=>d.data()).filter(Boolean);ordenar();redesenha();if(ADM&&!sn.metadata.fromCache){semearNuvem(dados);corrigirIns()}},
+dados=sn.docs.map(d=>d.data()).filter(Boolean);
+if(!sn.metadata.fromCache){try{localStorage.setItem('iatf_copia_dgs',JSON.stringify(dados));localStorage.setItem('iatf_copia_em',new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}catch(e){}}
+else if(!dados.length){try{const cp=JSON.parse(localStorage.getItem('iatf_copia_dgs')||'null');if(Array.isArray(cp)&&cp.length){dados=cp;status('Sem internet · mostrando os dados guardados em '+localStorage.getItem('iatf_copia_em'))}}catch(e){}}ordenar();redesenha();if(ADM&&!sn.metadata.fromCache){semearNuvem(dados);corrigirIns()}},
 e=>status('Sem permissão para ler os dados'))});
 function entrar(){const m=document.getElementById('lmsg');m.textContent='';
 auth.signInWithEmailAndPassword(document.getElementById('lemail').value.trim(),document.getElementById('lsenha').value).catch(()=>{m.textContent='E-mail ou senha incorretos.'})}
